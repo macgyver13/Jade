@@ -1391,15 +1391,19 @@ bool serialise_psbt(const struct wally_psbt* psbt, uint8_t** output, size_t* out
     JADE_INIT_OUT_PPTR(output);
     JADE_INIT_OUT_SIZE(output_len);
 
-    // Serialise updated psbt
+    // Serialise updated psbt. WALLY_PSBT_SERIALIZE_FLAG_REDUNDANT keeps fields such as
+    // sighash_type on inputs that are already finalized (eg. a co-owned input we did not
+    // touch), which BIP-174's Combiner role requires us to preserve.
     size_t psbt_len_out = 0;
-    if (wally_psbt_get_length(psbt, 0, &psbt_len_out) != WALLY_OK) {
+    if (wally_psbt_get_length(psbt, WALLY_PSBT_SERIALIZE_FLAG_REDUNDANT, &psbt_len_out) != WALLY_OK) {
         return false;
     }
 
     uint8_t* psbt_bytes_out = JADE_MALLOC_PREFER_SPIRAM(psbt_len_out);
     size_t written = 0;
-    if (wally_psbt_to_bytes(psbt, 0, psbt_bytes_out, psbt_len_out, &written) != WALLY_OK || written != psbt_len_out) {
+    if (wally_psbt_to_bytes(psbt, WALLY_PSBT_SERIALIZE_FLAG_REDUNDANT, psbt_bytes_out, psbt_len_out, &written)
+            != WALLY_OK
+        || written != psbt_len_out) {
         free(psbt_bytes_out);
         return false;
     }
